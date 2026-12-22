@@ -53,7 +53,7 @@ function playSpeechQueue(){
  const v=voices.find(x=>/^pt-PT$/i.test(x.lang))||voices.find(x=>/^pt/i.test(x.lang));
  u.lang="pt-PT";u.rate=1.04;u.pitch=1.04;if(v)u.voice=v;
  u.onend=playSpeechQueue;u.onerror=playSpeechQueue;
- speechSynthesis.speak(u);
+ speechSynthesis.resume();speechSynthesis.speak(u);
 }
 function stopSpeech(){speechQueue=[];speaking=false;window.speechSynthesis?.cancel()}
 $("#stopVoice").onclick=stopSpeech;
@@ -61,7 +61,8 @@ async function sendMessage(t){
  if(!t||busy)return;busy=true;chat.push({t,w:"user"});bubble(t,"user");localStorage.setItem(CHAT_KEY,JSON.stringify(chat.slice(-60)));
  if(!engine){bubble("Ainda não tenho o motor carregado. Carrega primeiro em «Carregar cérebro», Mestre.","mila");busy=false;return}
  const mem=memories.length?"\nMemórias importantes:\n- "+memories.join("\n- "):"";
- const msgs=[{role:"system",content:system+mem},...chat.slice(-8).map(m=>({role:m.w==="user"?"user":"assistant",content:m.t}))];
+ const styleGuard="\\n\\nREGRAS DE CONVERSA: Responde em português europeu natural. Sê espontânea e específica. Não repitas saudações, frases feitas, explicações ou a mesma estrutura de respostas anteriores. Evita começar sempre por Mestre. Responde normalmente em 1 a 3 frases, sem te apresentares nem repetires que és uma assistente. Usa o contexto recente e acrescenta informação nova. Se não souberes, diz isso claramente.";
+ const msgs=[{role:"system",content:system+mem+styleGuard},...chat.slice(-6).map(m=>({role:m.w==="user"?"user":"assistant",content:m.t}))];
  try{
   const node=document.createElement("div");node.className="bubble mila";node.textContent="";$("#messages").append(node);
   let answer="",pendingSpeech="";
