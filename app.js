@@ -38,46 +38,37 @@ $("#load").onclick=async()=>{
  catch(e){engine=null;status("Não foi possível iniciar o motor");$("#engineInfo").textContent="O navegador ou dispositivo não conseguiu carregar o modelo.";$("#loadInfo").textContent=String(e?.message||e).slice(0,350);$("#load").disabled=false}
  finally{loading=false;$("#check").disabled=false}
 };
-let speechQueue=[],speaking=false;
-function queueSpeech(text){
+function speakReply(text){
  if(!$("#speak").checked||!("speechSynthesis"in window))return;
- speechQueue.push(text);
- if(!speaking)playSpeechQueue();
-}
-function playSpeechQueue(){
- if(!speechQueue.length){speaking=false;return}
- speaking=true;
- const text=speechQueue.shift();
+ window.speechSynthesis.cancel();
  const u=new SpeechSynthesisUtterance(text);
- const voices=speechSynthesis.getVoices();
+ const voices=window.speechSynthesis.getVoices();
  const v=voices.find(x=>/^pt-PT$/i.test(x.lang))||voices.find(x=>/^pt/i.test(x.lang));
- u.lang="pt-PT";u.rate=1.04;u.pitch=1.04;if(v)u.voice=v;
- u.onend=playSpeechQueue;u.onerror=playSpeechQueue;
- speechSynthesis.resume();speechSynthesis.speak(u);
+ u.lang="pt-PT";u.rate=1.0;u.pitch=1.0;if(v)u.voice=v;
+ window.speechSynthesis.resume();
+ window.speechSynthesis.speak(u);
 }
-function stopSpeech(){speechQueue=[];speaking=false;window.speechSynthesis?.cancel()}
+function stopSpeech(){window.speechSynthesis?.cancel()}
 $("#stopVoice").onclick=stopSpeech;
 async function sendMessage(t){
  if(!t||busy)return;busy=true;chat.push({t,w:"user"});bubble(t,"user");localStorage.setItem(CHAT_KEY,JSON.stringify(chat.slice(-60)));
  if(!engine){bubble("Ainda não tenho o motor carregado. Carrega primeiro em «Carregar cérebro», Mestre.","mila");busy=false;return}
  const mem=memories.length?"\nMemórias importantes:\n- "+memories.join("\n- "):"";
- const styleGuard="\\n\\nREGRAS DE CONVERSA: Responde em português europeu natural. Sê espontânea e específica. Não repitas saudações, frases feitas, explicações ou a mesma estrutura de respostas anteriores. Evita começar sempre por Mestre. Responde normalmente em 1 a 3 frases, sem te apresentares nem repetires que és uma assistente. Usa o contexto recente e acrescenta informação nova. Se não souberes, diz isso claramente.";
- const msgs=[{role:"system",content:system+mem+styleGuard},...chat.slice(-6).map(m=>({role:m.w==="user"?"user":"assistant",content:m.t}))];
+ const recent=chat.slice(-4);
+ const previousReplies=recent.filter(m=>m.w==="mila").slice(-2).map(m=>m.t);
+ const styleGuard="\nINSTRUÇÕES: Português de Portugal. Responde directamente ao que foi perguntado. Não repitas literalmente respostas anteriores nem saudações. Não uses frases genéricas de acolhimento. Varia naturalmente o vocabulário e a estrutura. Se a pergunta for simples, responde de forma curta e concreta. Não inventes. Resposta nova, não uma reformulação da resposta anterior.";
+ const msgs=[{role:"system",content:system+mem+styleGuard+"\nRespostas anteriores a evitar repetir: "+previousReplies.join(" | ")},...recent.map(m=>({role:m.w==="user"?"user":"assistant",content:m.t}))];
  try{
   const node=document.createElement("div");node.className="bubble mila";node.textContent="";$("#messages").append(node);
-  let answer="",pendingSpeech="";
-  const stream=await engine.chat.completions.create({messages:msgs,temperature:.7,max_tokens:180,stream:true});
+  let answer="";
+  const stream=await engine.chat.completions.create({messages:msgs,temperature:.85,max_tokens:140,stream:true, repetition_penalty:1.15});
   for await (const part of stream){
    const piece=part.choices?.[0]?.delta?.content||"";
    if(!piece)continue;
    answer+=piece;node.textContent=answer;$("#messages").scrollTop=$("#messages").scrollHeight;
-   pendingSpeech+=piece;
-   const match=pendingSpeech.match(/^([\\s\\S]*?[.!?])(?:\\s|$)/);
-   if(match){queueSpeech(match[1].trim());pendingSpeech=pendingSpeech.slice(match[0].length).trimStart()}
   }
-  if(pendingSpeech.trim())queueSpeech(pendingSpeech.trim());
   answer=answer.trim()||"Não consegui formular uma resposta.";
-  node.textContent=answer;chat.push({t:answer,w:"mila"});localStorage.setItem(CHAT_KEY,JSON.stringify(chat.slice(-60)));
+  node.textContent=answer;chat.push({t:answer,w:"mila"});localStorage.setItem(CHAT_KEY,JSON.stringify(chat.slice(-60)));speakReply(answer);
  }
  catch(e){bubble("Tive um problema ao gerar a resposta: "+String(e.message||e).slice(0,180),"mila")}
  finally{busy=false}
