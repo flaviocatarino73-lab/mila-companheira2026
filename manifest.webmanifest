@@ -1,0 +1,9 @@
+{
+  "name": "Mila",
+  "short_name": "Mila",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#100d13",
+  "theme_color": "#100d13",
+  "lang": "pt-PT"
+}

@@ -1,0 +1,27 @@
+MILA 0.6 — pacote final de protótipo com motor local experimental
+
+O que inclui:
+- Interface PWA mobile-first.
+- Motor local WebLLM @mlc-ai/web-llm 0.2.85.
+- Modelo Qwen3.5 0.8B quantizado.
+- Detecção WebGPU e selecção q4f16/q4f32 consoante shader-f16.
+- Chat local, histórico local, memória manual e personalidade editável.
+- Entrada por microfone quando SpeechRecognition existe.
+- Leitura de respostas com SpeechSynthesis, escolhendo voz pt-PT se o Android/browser disponibilizar uma.
+- Sem API paga ou servidor de inferência.
+
+Requisitos e limitações:
+1. Precisa de ser publicado num endereço HTTPS; abrir o index.html directamente do ZIP não funciona para WebGPU/módulos.
+2. O primeiro carregamento descarrega aproximadamente 1.6–1.9 GB de modelo e bibliotecas. Recomenda-se Wi-Fi.
+3. Requer Chrome/Android com WebGPU funcional e memória gráfica livre suficiente. O Galaxy S22 Ultra não foi testado. O suporte WebGPU não garante que o modelo caiba na memória disponível.
+4. Qwen3.5 0.8B é um modelo pequeno. Não tem qualidade equivalente ao ChatGPT; pode ter raciocínio fraco, respostas repetitivas e contexto limitado.
+5. O reconhecimento de voz do Chrome pode depender de serviços Google e disponibilidade de idioma; o ditado nativo do teclado Android é alternativa.
+6. A voz TTS usa as vozes instaladas no Android. Não há garantia de uma voz sensual/natural exacta; pode ser necessário instalar dados de voz pt-PT nas definições do Android, sem custo.
+7. A memória é guardada no armazenamento local do navegador e pode ser perdida se os dados do site forem limpos. Não é sincronizada entre dispositivos.
+8. O modo adulto é uma intenção de personalidade; as respostas dependem do modelo e das suas limitações. Não é uma promessa de ausência de salvaguardas.
+9. A geração de imagens não está integrada nesta versão. Mantém-se como fase obrigatória posterior.
+10. O pacote não foi publicado, compilado como APK nem testado no dispositivo. Publicação exige acesso autenticado a um serviço de alojamento. Não foi criado qualquer endereço de instalação.
+
+Fontes:
+WebLLM: https://github.com/mlc-ai/web-llm
+Modelos e requisitos estimados: https://webllm.mlc.ai/models/

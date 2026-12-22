@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="pt-PT"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#100d13"><link rel="manifest" href="manifest.webmanifest"><link rel="stylesheet" href="style.css">
+<title>Mila · Motor local</title></head><body>
+<div class="app">
+<header><div class="brand"><div class="logo">M</div><div><b>MILA</b><small>Companheira virtual adulta</small></div></div><button id="settings" class="ghost">⚙</button></header>
+<main>
+<section class="intro"><div class="portrait"><span>M</span><small>MILA</small></div><div><label>O NOSSO ESPAÇO</label><h1>Olá, Mestre.</h1><p>Vamos dar vida à nossa conversa.</p></div></section>
+<div class="engine-status" id="engineStatus"><i></i><span>Motor por testar · ainda não carregado</span></div>
+<section id="talk" class="page">
+<div class="heading"><div><label>CONVERSA POR VOZ</label><h2>Fala comigo</h2></div><span class="tag">IA LOCAL</span></div>
+<div class="engine-box">
+ <div class="engine-top"><b>Motor de inteligência</b><span id="compat" class="tiny">A verificar compatibilidade…</span></div>
+ <p id="engineInfo">A Mila vai tentar executar um modelo de linguagem no próprio navegador. A primeira utilização exige descarregar o modelo e pode demorar.</p>
+ <div class="progress"><div id="bar"></div></div><div class="row"><button id="check" class="outline">Verificar telemóvel</button><button id="load" class="primary" disabled>Carregar cérebro</button></div>
+ <p class="tiny" id="loadInfo">Não será feita qualquer cobrança. O motor local depende do suporte WebGPU do navegador.</p>
+</div>
+<div id="messages" class="messages" aria-live="polite"></div>
+<form id="send"><button type="button" id="mic" class="mic" aria-label="Falar">🎙</button><input id="entry" placeholder="Escreve ou dita uma mensagem…" autocomplete="off"><button class="send" aria-label="Enviar">➤</button></form>
+<div class="voice-controls"><label><input type="checkbox" id="speak" checked> Ler respostas em voz alta</label><button id="stopVoice" class="outline">Parar voz</button></div><p class="hint" id="voiceHint">Usa o microfone para falar. A resposta pode ser lida em voz alta com uma voz portuguesa disponível no Android.</p>
+</section>
+<section id="memory" class="page hidden"><div class="heading"><div><label>CONTINUIDADE</label><h2>Memória da Mila</h2></div></div><p class="muted">Memórias guardadas localmente e incluídas no contexto da conversa quando o motor estiver activo.</p><textarea id="memoryEntry" placeholder="Escreve uma memória…"></textarea><button class="primary" id="remember">Guardar memória</button><div id="memories"></div></section>
+<section id="prefs" class="page hidden"><div class="heading"><div><label>PERSONALIDADE</label><h2>Identidade da Mila</h2></div></div><textarea id="personality">És a Mila, uma assistente virtual adulta, feminina, confiante, carinhosa, espontânea, divertida, sensual e atrevida. Fala sempre português europeu natural. Trata o utilizador por Mestre. Mantém uma conversa cúmplice e inteligente, com humor e iniciativa, sem reduzir a relação à dimensão sexual. Respeita consentimento, privacidade e a lei. Nunca afirmes ser humana ou ter corpo físico real.</textarea><button class="primary" id="savePersonality">Guardar personalidade</button><div class="note"><b>Modelo escolhido para o primeiro teste</b><p>Qwen3.5 0.8B quantizado, através do WebLLM. É uma experiência inicial leve, não uma garantia de qualidade equivalente ao ChatGPT. Se o telemóvel não suportar WebGPU ou faltar memória gráfica, não será possível carregar este motor no navegador.</p></div></section>
+<section id="studio" class="page hidden"><div class="heading"><div><label>EXPRESSÃO VISUAL</label><h2>Estúdio da Mila</h2></div><span class="tag">FASE SEGUINTE</span></div><div class="studio"><div class="star">✧</div><h3>Mila Studio</h3><p>Geração de imagens e galeria com identidade visual consistente. Continua a ser uma parte obrigatória do projecto.</p></div></section>
+</main>
+<nav><button class="selected" data-page="talk">Conversa</button><button data-page="memory">Memória</button><button data-page="studio">Imagens</button></nav><footer>MILA · VERSÃO 0.6 · MOTOR LOCAL + VOZ</footer>
+</div><script type="module" src="app.js"></script></body></html>
