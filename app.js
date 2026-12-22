@@ -1,43 +1,41 @@
 import { CreateMLCEngine, prebuiltAppConfig } from "https://esm.run/@mlc-ai/web-llm@0.2.85";
 const $=s=>document.querySelector(s);
 const SYSTEM_KEY="mila_system_06", MEM_KEY="mila_mem_06", CHAT_KEY="mila_chat_06";
-let engine=null, loading=false, busy=false, chat=JSON.parse(localStorage.getItem(CHAT_KEY)||"[]"), memories=JSON.parse(localStorage.getItem(MEM_KEY)||"[]");
+let engine=null,loading=false,busy=false,chat=JSON.parse(localStorage.getItem(CHAT_KEY)||"[]"),memories=JSON.parse(localStorage.getItem(MEM_KEY)||"[]");
 let system=localStorage.getItem(SYSTEM_KEY)||$("#personality").value;
 function status(t,ok=false){$("#engineStatus span").textContent=t;$("#engineStatus i").style.background=ok?"#78c69a":"#c59b67"}
-function bubble(t,w){const d=document.createElement("div");d.className="bubble "+w;$("#messages").append(d);$("#messages").scrollTop=$("#messages").scrollHeight}
+function bubble(t,w){const d=document.createElement("div");d.className="bubble "+w;d.textContent=t;$("#messages").append(d);$("#messages").scrollTop=$("#messages").scrollHeight}
 chat.forEach(m=>bubble(m.t,m.w));
 if(!chat.length)bubble("Olá, Mestre. Sou a Mila. Primeiro vamos carregar o meu motor local. Depois já podemos conversar por texto e ouvir as respostas em voz alta. 💜","mila");
 function page(n){document.querySelectorAll(".page").forEach(x=>x.classList.add("hidden"));$("#"+n).classList.remove("hidden");document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("selected",x.dataset.page===n))}
 document.querySelectorAll("[data-page]").forEach(x=>x.onclick=()=>page(x.dataset.page));$("#settings").onclick=()=>page("prefs");
 let selectedModel="Qwen3.5-0.8B-q4f32_1-MLC";
 async function requestAdapter(){
- if(!navigator.gpu)throw new Error("navigator.gpu não está disponível nesta página.");
+ if(!navigator.gpu)throw new Error("DIAG 08: navigator.gpu não existe nesta página.");
  let last=null;
  for(const options of [undefined,{powerPreference:"low-power"},{powerPreference:"high-performance"}]){
   try{const a=options?await navigator.gpu.requestAdapter(options):await navigator.gpu.requestAdapter();if(a)return a}
   catch(e){last=e}
  }
- throw new Error("O Chrome anuncia WebGPU, mas não entregou um adaptador à aplicação (requestAdapter devolveu null). "+(last?.message||"Verifica o modo de poupança de energia e actualiza o Chrome."));
+ throw new Error("DIAG 08: navigator.gpu existe, mas requestAdapter() não entregou adaptador. "+(last?.name||"")+" "+(last?.message||"Sem mensagem do navegador."));
 }
 async function compatibility(){
- $("#check").disabled=true;$("#load").disabled=true;$("#compat").textContent="A verificar WebGPU…";status("A verificar GPU…");
+ $("#check").disabled=true;$("#load").disabled=true;$("#compat").textContent="Diagnóstico WebGPU 08…";status("A verificar GPU…");
  try{
-  const adapter=await requestAdapter();
-  const f16=adapter.features?.has("shader-f16");
+  const adapter=await requestAdapter(),f16=adapter.features?.has("shader-f16");
   selectedModel=f16?"Qwen3.5-0.8B-q4f16_1-MLC":"Qwen3.5-0.8B-q4f32_1-MLC";
-  $("#compat").textContent=f16?"WebGPU + shader-f16":"WebGPU básico";
-  $("#engineInfo").textContent="Adaptador encontrado. Modelo: "+selectedModel+". A detecção não garante memória suficiente para carregar o modelo.";
+  $("#compat").textContent="DIAG 08 · adaptador encontrado";
+  $("#engineInfo").textContent="WebGPU confirmado. Modelo: "+selectedModel+". A detecção não garante memória suficiente para carregar o modelo.";
   $("#load").disabled=false;status("WebGPU detectado · pronto para tentar");return true;
- }catch(e){$("#compat").textContent="Falha ao detectar GPU";$("#engineInfo").textContent=e.message;status("GPU não disponível");return false}
+ }catch(e){$("#compat").textContent="Diagnóstico WebGPU 08 falhou";$("#engineInfo").textContent=e.message;status("GPU não disponível");return false}
  finally{$("#check").disabled=false}
 }
 $("#check").onclick=compatibility;
 $("#load").onclick=async()=>{
  if(loading||!await compatibility())return;loading=true;$("#load").disabled=true;$("#check").disabled=true;$("#loadInfo").textContent="A descarregar o modelo. Usa Wi-Fi e mantém esta página aberta.";
- try{
-  engine=await CreateMLCEngine(selectedModel,{appConfig:{...prebuiltAppConfig},initProgressCallback:p=>{let pct=Math.round((p.progress||0)*100);$("#bar").style.width=pct+"%";$("#loadInfo").textContent=p.text||("A preparar o modelo: "+pct+"%")}});
-  status("Motor local carregado",true);$("#engineInfo").textContent="O motor está pronto. As mensagens são processadas no próprio dispositivo.";$("#loadInfo").textContent="Modelo carregado. Não foi utilizada uma API paga.";
- }catch(e){engine=null;status("Não foi possível iniciar o motor");$("#engineInfo").textContent="O navegador ou dispositivo não conseguiu carregar o modelo. Pode faltar memória gráfica ou compatibilidade.";$("#loadInfo").textContent=String(e?.message||e).slice(0,350);$("#load").disabled=false}
+ try{engine=await CreateMLCEngine(selectedModel,{appConfig:{...prebuiltAppConfig},initProgressCallback:p=>{let pct=Math.round((p.progress||0)*100);$("#bar").style.width=pct+"%";$("#loadInfo").textContent=p.text||("A preparar o modelo: "+pct+"%")}});
+ status("Motor local carregado",true);$("#engineInfo").textContent="O motor está pronto. As mensagens são processadas no próprio dispositivo.";$("#loadInfo").textContent="Modelo carregado. Não foi utilizada uma API paga."}
+ catch(e){engine=null;status("Não foi possível iniciar o motor");$("#engineInfo").textContent="O navegador ou dispositivo não conseguiu carregar o modelo.";$("#loadInfo").textContent=String(e?.message||e).slice(0,350);$("#load").disabled=false}
  finally{loading=false;$("#check").disabled=false}
 };
 function speak(text){if(!$("#speak").checked||!("speechSynthesis"in window))return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang="pt-PT";u.rate=.94;u.pitch=1.02;const voices=speechSynthesis.getVoices();const v=voices.find(x=>/^pt-PT$/i.test(x.lang))||voices.find(x=>/^pt/i.test(x.lang));if(v)u.voice=v;speechSynthesis.speak(u)}
