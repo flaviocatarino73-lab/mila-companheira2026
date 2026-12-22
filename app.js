@@ -38,14 +38,28 @@ $("#load").onclick=async()=>{
  catch(e){engine=null;status("Não foi possível iniciar o motor");$("#engineInfo").textContent="O navegador ou dispositivo não conseguiu carregar o modelo.";$("#loadInfo").textContent=String(e?.message||e).slice(0,350);$("#load").disabled=false}
  finally{loading=false;$("#check").disabled=false}
 };
-function speak(text){if(!$("#speak").checked||!("speechSynthesis"in window))return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang="pt-PT";u.rate=.94;u.pitch=1.02;const voices=speechSynthesis.getVoices();const v=voices.find(x=>/^pt-PT$/i.test(x.lang))||voices.find(x=>/^pt/i.test(x.lang));if(v)u.voice=v;speechSynthesis.speak(u)}
+function speak(text){
+ if(!$("#speak").checked||!("speechSynthesis"in window))return;
+ speechSynthesis.cancel();
+ const voices=speechSynthesis.getVoices();
+ const v=voices.find(x=>/^pt-PT$/i.test(x.lang))||voices.find(x=>/^pt/i.test(x.lang));
+ const parts=(text.match(/[^.!?;]+[.!?;]?/g)||[text]).map(x=>x.trim()).filter(Boolean);
+ let i=0;
+ function next(){
+  if(i>=parts.length)return;
+  const u=new SpeechSynthesisUtterance(parts[i++]);
+  u.lang="pt-PT";u.rate=1.02;u.pitch=1.02;if(v)u.voice=v;
+  u.onend=next;u.onerror=next;speechSynthesis.speak(u);
+ }
+ next();
+}
 $("#stopVoice").onclick=()=>window.speechSynthesis?.cancel();
 async function sendMessage(t){
  if(!t||busy)return;busy=true;chat.push({t,w:"user"});bubble(t,"user");localStorage.setItem(CHAT_KEY,JSON.stringify(chat.slice(-60)));
  if(!engine){bubble("Ainda não tenho o motor carregado. Carrega primeiro em «Carregar cérebro», Mestre.","mila");busy=false;return}
  const mem=memories.length?"\nMemórias importantes:\n- "+memories.join("\n- "):"";
- const msgs=[{role:"system",content:system+mem},...chat.slice(-18).map(m=>({role:m.w==="user"?"user":"assistant",content:m.t}))];
- try{const response=await engine.chat.completions.create({messages:msgs,temperature:.75,max_tokens:420});const answer=response.choices?.[0]?.message?.content?.trim()||"Não consegui formular uma resposta.";chat.push({t:answer,w:"mila"});bubble(answer,"mila");localStorage.setItem(CHAT_KEY,JSON.stringify(chat.slice(-60)));speak(answer)}
+ const msgs=[{role:"system",content:system+mem},...chat.slice(-8).map(m=>({role:m.w==="user"?"user":"assistant",content:m.t}))];
+ try{const response=await engine.chat.completions.create({messages:msgs,temperature:.7,max_tokens:180});const answer=response.choices?.[0]?.message?.content?.trim()||"Não consegui formular uma resposta.";chat.push({t:answer,w:"mila"});bubble(answer,"mila");localStorage.setItem(CHAT_KEY,JSON.stringify(chat.slice(-60)));speak(answer)}
  catch(e){bubble("Tive um problema ao gerar a resposta: "+String(e.message||e).slice(0,180),"mila")}
  finally{busy=false}
 }
