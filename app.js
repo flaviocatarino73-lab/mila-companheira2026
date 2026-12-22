@@ -1,4 +1,4 @@
-import { CreateMLCEngine, prebuiltAppConfig } from "https://esm.run/@mlc-ai/web-llm@0.2.85";
+import { CreateMLCEngine, prebuiltAppConfig } from "https://esm.run/@mlc-ai/web-llm@0.2.89";
 const $=s=>document.querySelector(s);
 const SYSTEM_KEY="mila_system_06", MEM_KEY="mila_mem_06", CHAT_KEY="mila_chat_06";
 let engine=null,loading=false,busy=false,chat=JSON.parse(localStorage.getItem(CHAT_KEY)||"[]"),memories=JSON.parse(localStorage.getItem(MEM_KEY)||"[]");
