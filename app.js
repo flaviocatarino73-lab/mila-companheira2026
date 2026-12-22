@@ -38,28 +38,46 @@ $("#load").onclick=async()=>{
  catch(e){engine=null;status("Não foi possível iniciar o motor");$("#engineInfo").textContent="O navegador ou dispositivo não conseguiu carregar o modelo.";$("#loadInfo").textContent=String(e?.message||e).slice(0,350);$("#load").disabled=false}
  finally{loading=false;$("#check").disabled=false}
 };
-function speak(text){
+let speechQueue=[],speaking=false;
+function queueSpeech(text){
  if(!$("#speak").checked||!("speechSynthesis"in window))return;
- speechSynthesis.cancel();
+ speechQueue.push(text);
+ if(!speaking)playSpeechQueue();
+}
+function playSpeechQueue(){
+ if(!speechQueue.length){speaking=false;return}
+ speaking=true;
+ const text=speechQueue.shift();
+ const u=new SpeechSynthesisUtterance(text);
  const voices=speechSynthesis.getVoices();
  const v=voices.find(x=>/^pt-PT$/i.test(x.lang))||voices.find(x=>/^pt/i.test(x.lang));
- const parts=(text.match(/[^.!?;]+[.!?;]?/g)||[text]).map(x=>x.trim()).filter(Boolean);
- let i=0;
- function next(){
-  if(i>=parts.length)return;
-  const u=new SpeechSynthesisUtterance(parts[i++]);
-  u.lang="pt-PT";u.rate=1.02;u.pitch=1.02;if(v)u.voice=v;
-  u.onend=next;u.onerror=next;speechSynthesis.speak(u);
- }
- next();
+ u.lang="pt-PT";u.rate=1.04;u.pitch=1.04;if(v)u.voice=v;
+ u.onend=playSpeechQueue;u.onerror=playSpeechQueue;
+ speechSynthesis.speak(u);
 }
-$("#stopVoice").onclick=()=>window.speechSynthesis?.cancel();
+function stopSpeech(){speechQueue=[];speaking=false;window.speechSynthesis?.cancel()}
+$("#stopVoice").onclick=stopSpeech;
 async function sendMessage(t){
  if(!t||busy)return;busy=true;chat.push({t,w:"user"});bubble(t,"user");localStorage.setItem(CHAT_KEY,JSON.stringify(chat.slice(-60)));
  if(!engine){bubble("Ainda não tenho o motor carregado. Carrega primeiro em «Carregar cérebro», Mestre.","mila");busy=false;return}
  const mem=memories.length?"\nMemórias importantes:\n- "+memories.join("\n- "):"";
  const msgs=[{role:"system",content:system+mem},...chat.slice(-8).map(m=>({role:m.w==="user"?"user":"assistant",content:m.t}))];
- try{const response=await engine.chat.completions.create({messages:msgs,temperature:.7,max_tokens:180});const answer=response.choices?.[0]?.message?.content?.trim()||"Não consegui formular uma resposta.";chat.push({t:answer,w:"mila"});bubble(answer,"mila");localStorage.setItem(CHAT_KEY,JSON.stringify(chat.slice(-60)));speak(answer)}
+ try{
+  const node=document.createElement("div");node.className="bubble mila";node.textContent="";$("#messages").append(node);
+  let answer="",pendingSpeech="";
+  const stream=await engine.chat.completions.create({messages:msgs,temperature:.7,max_tokens:180,stream:true});
+  for await (const part of stream){
+   const piece=part.choices?.[0]?.delta?.content||"";
+   if(!piece)continue;
+   answer+=piece;node.textContent=answer;$("#messages").scrollTop=$("#messages").scrollHeight;
+   pendingSpeech+=piece;
+   const match=pendingSpeech.match(/^([\\s\\S]*?[.!?])(?:\\s|$)/);
+   if(match){queueSpeech(match[1].trim());pendingSpeech=pendingSpeech.slice(match[0].length).trimStart()}
+  }
+  if(pendingSpeech.trim())queueSpeech(pendingSpeech.trim());
+  answer=answer.trim()||"Não consegui formular uma resposta.";
+  node.textContent=answer;chat.push({t:answer,w:"mila"});localStorage.setItem(CHAT_KEY,JSON.stringify(chat.slice(-60)));
+ }
  catch(e){bubble("Tive um problema ao gerar a resposta: "+String(e.message||e).slice(0,180),"mila")}
  finally{busy=false}
 }
