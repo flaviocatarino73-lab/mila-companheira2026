@@ -97,12 +97,12 @@ private fun MilaHome(context: Context) {
             busy = true
             status = "A Mila está a pensar…"
             try {
-                val facts = memory.all().joinToString("
-") { "- $it" }
-                val contextPrompt = "${mode.instruction}
-Memórias confirmadas pelo utilizador (usa apenas se relevantes):
-$facts"
+                val facts = memory.all().joinToString("\n") { "- $it" }
+                val contextPrompt = "${mode.instruction}\nMemórias confirmadas pelo utilizador (usa apenas se relevantes):\n$facts"
                 val answer = runtime.reply(text, contextPrompt)
+                messages.add("Mila: $answer")
+                voice.setLanguage(voiceTag)
+                voice.speak(answer, isIntimateContext(text, answer, modeId))
                 messages.add("Mila: $answer")
                 voice.setLanguage(voiceTag)
                 voice.speak(answer)
