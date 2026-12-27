@@ -56,7 +56,11 @@ private fun MilaHome(context: Context) {
     }
     var draft by remember { mutableStateOf("") }
     var modeId by remember { mutableStateOf(prefs.getString("mode", "companhia") ?: "companhia") }
-    var section by remember { mutableStateOf("Conversa") }\n    var voiceTag by remember { mutableStateOf(prefs.getString("voice_language", "pt-PT") ?: "pt-PT") }\n    var voiceReady by remember { mutableStateOf(false) }\n    val voice = remember { MilaVoice(context) { voiceReady = it } }\n    DisposableEffect(voice) { onDispose { voice.close() } }
+    var section by remember { mutableStateOf("Conversa") }
+    var voiceTag by remember { mutableStateOf(prefs.getString("voice_language", "pt-PT") ?: "pt-PT") }
+    var voiceReady by remember { mutableStateOf(false) }
+    val voice = remember { MilaVoice(context) { voiceReady = it } }
+    DisposableEffect(voice) { onDispose { voice.close() } }
     var modelReady by remember { mutableStateOf(runtime.hasModel()) }
     var busy by remember { mutableStateOf(false) }
     var progress by remember { mutableIntStateOf(0) }
@@ -93,10 +97,15 @@ private fun MilaHome(context: Context) {
             busy = true
             status = "A Mila está a pensar…"
             try {
-                val facts = memory.all().joinToString("\n") { "- $it" }
-                val contextPrompt = "${mode.instruction}\nMemórias confirmadas pelo utilizador (usa apenas se relevantes):\n$facts"
+                val facts = memory.all().joinToString("
+") { "- $it" }
+                val contextPrompt = "${mode.instruction}
+Memórias confirmadas pelo utilizador (usa apenas se relevantes):
+$facts"
                 val answer = runtime.reply(text, contextPrompt)
-                messages.add("Mila: $answer")\n                voice.setLanguage(voiceTag)\n                voice.speak(answer)
+                messages.add("Mila: $answer")
+                voice.setLanguage(voiceTag)
+                voice.speak(answer)
             } catch (e: Exception) {
                 messages.add("Sistema: Não foi possível obter resposta: ${e.message ?: "erro desconhecido"}")
             } finally {
