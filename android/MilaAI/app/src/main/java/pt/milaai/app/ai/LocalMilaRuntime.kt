@@ -103,7 +103,7 @@ class LocalMilaRuntime(private val context: Context) {
     suspend fun reply(message: String): String = withContext(Dispatchers.IO) {
         val active = conversation ?: error("O motor local ainda não foi inicializado.")
         val response = active.sendMessage(message)
-        response.text.trim()
+        response.toString().trim()
             .ifBlank { "Não consegui gerar uma resposta desta vez." }
     }
 
