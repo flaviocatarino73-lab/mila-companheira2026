@@ -87,7 +87,7 @@ private fun MilaHome(context: Context) {
                             Text(status, style = MaterialTheme.typography.titleSmall)
                             if (!modelReady) {
                                 Spacer(Modifier.height(8.dp))
-                                Text("O modelo Qwen2 0.5B ocupa cerca de 647 MB. Descarrega-o por Wi-Fi. Depois, a conversa funciona sem ligação à Internet.")
+                                Text("O modelo Qwen2 0.5B ocupa cerca de 647 MB. Descarrega-o uma vez. Depois, a conversa funciona sem ligação à Internet.")
                                 Spacer(Modifier.height(8.dp))
                                 Button(
                                     enabled = !busy,
