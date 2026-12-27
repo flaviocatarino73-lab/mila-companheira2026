@@ -29,7 +29,7 @@ class MilaVoice(
     }
 
     fun setLanguage(tag: String) {
-        languageTag = if (tag == "pt-BR") "pt-BR" else "pt-PT"
+        languageTag = "pt-PT"
         if (ready) {
             selectedLocaleAvailable = applyLanguage()
             onReady(selectedLocaleAvailable)
