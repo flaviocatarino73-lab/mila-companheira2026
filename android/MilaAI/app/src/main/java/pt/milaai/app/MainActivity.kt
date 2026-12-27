@@ -98,7 +98,8 @@ private fun MilaHome(context: Context) {
             status = "A Mila está a pensar…"
             try {
                 val facts = memory.all().joinToString("\n") { "- $it" }
-                val contextPrompt = "${mode.instruction}\nMemórias confirmadas pelo utilizador (usa apenas se relevantes):\n$facts"
+                val rules = memory.rules().joinToString("\n") { "- $it" }
+                val contextPrompt = "${mode.instruction}\nPreferências lembradas (usa apenas se relevantes):\n$facts\nRegras de conversa ensinadas pelo utilizador (segue-as quando forem adequadas ao contexto):\n$rules"
                 val answer = runtime.reply(text, contextPrompt)
                 messages.add("Mila: $answer")
                 voice.setLanguage(voiceTag)
@@ -184,14 +185,18 @@ private fun MilaHome(context: Context) {
                     Spacer(Modifier.height(8.dp))
                 } else {
                     val facts = memory.all()
+                    val rules = memory.rules()
                     Text("Memória local", style = MaterialTheme.typography.titleLarge)
                     Text("A Mila guarda localmente preferências expressas de forma clara. Revê e apaga quando quiseres.")
-                    if (facts.isEmpty()) Text("Ainda não existem preferências guardadas.")
+                    if (facts.isEmpty() && rules.isEmpty()) Text("Ainda não existem preferências ou regras guardadas.")
                     else LazyColumn(Modifier.weight(1f)) {
+                        if (facts.isNotEmpty()) item { Text("Preferências", style = MaterialTheme.typography.titleMedium) }
                         items(facts) { fact -> ListItem(headlineContent = { Text(fact) }) }
+                        if (rules.isNotEmpty()) item { Text("Regras que ensinaste", style = MaterialTheme.typography.titleMedium) }
+                        items(rules) { rule -> ListItem(headlineContent = { Text(rule) }) }
                     }
                     OutlinedButton(onClick = { memory.clear(); memoryRevision++ }) { Text("Apagar memórias") }
-                    Text("Primeira versão: identifica frases explícitas como «gosto de» e «prefiro». Não é ainda aprendizagem automática completa.")
+                    Text("Podes ensinar uma regra escrevendo: Quando eu disser «X», responde «Y». Confirma as regras nesta página.")
                 }
             }
         }
