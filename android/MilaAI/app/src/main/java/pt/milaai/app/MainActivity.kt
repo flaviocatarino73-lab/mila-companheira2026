@@ -5,6 +5,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardActions
@@ -179,18 +180,37 @@ private fun MilaHome(context: Context) {
                             )) { Text(line.substringAfter(": "), Modifier.padding(horizontal = 16.dp, vertical = 13.dp)) }
                         }
                     }
-                    Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                        OutlinedTextField(
-                            value = draft, onValueChange = { draft = it },
-                            modifier = Modifier.weight(1f),
-                            placeholder = { Text("Mensagem para Mila…") },
-                            enabled = modelReady && !busy,
-                            shape = RoundedCornerShape(28.dp),
-                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
-                            keyboardActions = KeyboardActions(onSend = { send() }),
-                            maxLines = 4
-                        )
-                        FilledIconButton(onClick = { send() }, enabled = modelReady && !busy && draft.isNotBlank(), modifier = Modifier.size(52.dp)) { Text("➤") }
+                    Surface(
+                        modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 10.dp),
+                        shape = RoundedCornerShape(30.dp),
+                        color = MaterialTheme.colorScheme.surfaceVariant,
+                        tonalElevation = 2.dp
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 7.dp, top = 7.dp, bottom = 7.dp),
+                            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Text("✎", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.secondary)
+                            Box(Modifier.weight(1f).padding(vertical = 10.dp)) {
+                                if (draft.isEmpty()) Text("Escreve uma mensagem…", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                BasicTextField(
+                                    value = draft,
+                                    onValueChange = { draft = it },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    enabled = modelReady && !busy,
+                                    textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface),
+                                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
+                                    keyboardActions = KeyboardActions(onSend = { send() }),
+                                    maxLines = 4
+                                )
+                            }
+                            FilledIconButton(
+                                onClick = { send() },
+                                enabled = modelReady && !busy && draft.isNotBlank(),
+                                modifier = Modifier.size(48.dp)
+                            ) { Text("➤", style = MaterialTheme.typography.titleMedium) }
+                        }
                     }
                     Spacer(Modifier.height(8.dp))
                 } else {
