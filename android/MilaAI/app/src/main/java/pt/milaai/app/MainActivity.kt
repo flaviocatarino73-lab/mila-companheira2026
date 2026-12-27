@@ -57,6 +57,13 @@ private fun MilaHome(context: Context) {
                 }
                 Spacer(Modifier.height(12.dp))
                 if (section == "Conversa") {
+                    Card(Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(12.dp)) {
+                            Text("Motor de IA ainda não ligado", style = MaterialTheme.typography.titleSmall)
+                            Text("As mensagens ficam guardadas neste telemóvel. A Mila ainda não consegue gerar respostas até instalarmos e configurarmos um modelo local.")
+                        }
+                    }
+                    Spacer(Modifier.height(8.dp))
                     LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         items(messages) { line ->
                             Card(Modifier.fillMaxWidth()) { Text(line, Modifier.padding(12.dp)) }
@@ -75,18 +82,17 @@ private fun MilaHome(context: Context) {
                             val text = draft.trim()
                             if (text.isNotEmpty()) {
                                 messages.add("Tu: $text")
-                                messages.add("Mila: O meu motor de conversa ainda está a ser integrado. A tua mensagem ficou guardada neste dispositivo.")
                                 draft = ""
                                 save()
                             }
                         },
                         modifier = Modifier.fillMaxWidth(),
                         enabled = draft.isNotBlank()
-                    ) { Text("Enviar") }
+                    ) { Text("Guardar mensagem") }
                 } else {
-                    Text("Mila é uma personagem fictícia adulta. A aplicação guarda o histórico localmente.")
+                    Text("Mila é uma personagem fictícia adulta. O histórico é guardado localmente neste dispositivo.")
                     Spacer(Modifier.height(8.dp))
-                    Text("Estado: protótipo inicial. O modelo local, a voz e o estúdio generativo ainda não estão ligados nesta versão.")
+                    Text("Estado: interface instalada e funcional. Motor de IA local ainda por integrar. Não existe ligação a serviços pagos nem cobranças.")
                     Spacer(Modifier.height(8.dp))
                     OutlinedButton(onClick = {
                         messages.clear()
