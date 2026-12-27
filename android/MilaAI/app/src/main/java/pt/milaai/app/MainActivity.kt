@@ -26,19 +26,18 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
 private fun isIntimateContext(userText: String, answer: String, modeId: String): Boolean {
     if (modeId == "sedutora") return true
     val cues = listOf(
         "sensual", "íntim", "intim", "tesão", "tesao", "excita", "desejo",
-        "beij", "carícia", "caricia", " cama", "sexo", "foder", "fode",
+        "beij", "carícia", "caricia", "cama", "sexo", "foder", "fode",
         "roleplay adulto", "provoc"
     )
     val content = "$userText $answer".lowercase()
     return cues.any { content.contains(it) }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun MilaHome(context: Context) {
     val prefs = remember { context.getSharedPreferences("mila_local", Context.MODE_PRIVATE) }
