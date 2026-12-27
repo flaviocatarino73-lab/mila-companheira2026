@@ -15,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.shape.RoundedCornerShape
 import kotlinx.coroutines.launch
 import org.json.JSONArray
 import pt.milaai.app.ai.LocalMilaRuntime
@@ -59,6 +60,7 @@ private fun MilaHome(context: Context) {
     var section by remember { mutableStateOf("Conversa") }
     var voiceTag by remember { mutableStateOf(prefs.getString("voice_language", "pt-PT") ?: "pt-PT") }
     var voiceReady by remember { mutableStateOf(false) }
+    var audioEnabled by remember { mutableStateOf(prefs.getBoolean("audio_enabled", true)) }
     val voice = remember { MilaVoice(context) { voiceReady = it } }
     DisposableEffect(voice) { onDispose { voice.close() } }
     var modelReady by remember { mutableStateOf(runtime.hasModel()) }
@@ -103,7 +105,7 @@ private fun MilaHome(context: Context) {
                 val answer = runtime.reply(text, contextPrompt)
                 messages.add("Mila: $answer")
                 voice.setLanguage(voiceTag)
-                voice.speak(answer, isIntimateContext(text, answer, modeId))
+                if (audioEnabled) voice.speak(answer, isIntimateContext(text, answer, modeId))
             } catch (e: Exception) {
                 messages.add("Sistema: Não foi possível obter resposta: ${e.message ?: "erro desconhecido"}")
             } finally {
@@ -162,25 +164,33 @@ private fun MilaHome(context: Context) {
                             }
                         }
                     }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                        TextButton(onClick = {
+                            audioEnabled = !audioEnabled
+                            prefs.edit().putBoolean("audio_enabled", audioEnabled).apply()
+                            if (!audioEnabled) voice.stop()
+                        }) { Text(if (audioEnabled) "🔊 Áudio ligado" else "🔇 Áudio silenciado") }
+                    }
                     LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                         items(messages) { line ->
                             val mine = line.startsWith("Tu:")
-                            Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(
+                            Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(
                                 containerColor = if (mine) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceVariant
-                            )) { Text(line.substringAfter(": "), Modifier.padding(12.dp)) }
+                            )) { Text(line.substringAfter(": "), Modifier.padding(horizontal = 16.dp, vertical = 13.dp)) }
                         }
                     }
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                         OutlinedTextField(
                             value = draft, onValueChange = { draft = it },
                             modifier = Modifier.weight(1f),
-                            label = { Text("Escreve à Mila") },
+                            placeholder = { Text("Mensagem para Mila…") },
                             enabled = modelReady && !busy,
+                            shape = RoundedCornerShape(28.dp),
                             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
                             keyboardActions = KeyboardActions(onSend = { send() }),
                             maxLines = 4
                         )
-                        Button(onClick = { send() }, enabled = modelReady && !busy && draft.isNotBlank()) { Text("Enviar") }
+                        FilledIconButton(onClick = { send() }, enabled = modelReady && !busy && draft.isNotBlank(), modifier = Modifier.size(52.dp)) { Text("➤") }
                     }
                     Spacer(Modifier.height(8.dp))
                 } else {
