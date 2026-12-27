@@ -59,7 +59,8 @@ private fun MilaHome(context: Context) {
     var draft by remember { mutableStateOf("") }
     var modeId by remember { mutableStateOf(prefs.getString("mode", "companhia") ?: "companhia") }
     var section by remember { mutableStateOf("Conversa") }
-    var voiceTag by remember { mutableStateOf(prefs.getString("voice_language", "pt-PT") ?: "pt-PT") }
+    val voiceTag = "pt-PT"
+    LaunchedEffect(Unit) { prefs.edit().putString("voice_language", "pt-PT").apply() }
     var voiceReady by remember { mutableStateOf(false) }
     var audioEnabled by remember { mutableStateOf(prefs.getBoolean("audio_enabled", true)) }
     val voice = remember { MilaVoice(context) { voiceReady = it } }
