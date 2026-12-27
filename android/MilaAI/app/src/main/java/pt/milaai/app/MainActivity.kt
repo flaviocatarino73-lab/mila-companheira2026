@@ -103,9 +103,6 @@ private fun MilaHome(context: Context) {
                 messages.add("Mila: $answer")
                 voice.setLanguage(voiceTag)
                 voice.speak(answer, isIntimateContext(text, answer, modeId))
-                messages.add("Mila: $answer")
-                voice.setLanguage(voiceTag)
-                voice.speak(answer)
             } catch (e: Exception) {
                 messages.add("Sistema: Não foi possível obter resposta: ${e.message ?: "erro desconhecido"}")
             } finally {
