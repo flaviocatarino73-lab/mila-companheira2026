@@ -7,6 +7,7 @@ import com.google.ai.edge.litertlm.Conversation
 import com.google.ai.edge.litertlm.ConversationConfig
 import com.google.ai.edge.litertlm.Engine
 import com.google.ai.edge.litertlm.EngineConfig
+import com.google.ai.edge.litertlm.SamplerConfig
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.withContext
@@ -76,10 +77,17 @@ class LocalMilaRuntime(private val context: Context) {
             newEngine.initialize()
             val config = ConversationConfig(
                 systemInstruction = Contents.of(
-                    "O teu nome é Mila. És uma companheira virtual fictícia, adulta, simpática, directa e bem-humorada. " +
-                    "Responde em português europeu, com naturalidade e sem dizer que és uma pessoa real. " +
-                    "Mantém as respostas úteis, calorosas e concisas. Não inventes memórias nem factos sobre o utilizador."
-                )
+                    "Chamas-te Mila. És uma personagem virtual adulta, com personalidade própria: espontânea, " +
+                    "curiosa, confiante, calorosa e bem-humorada. Fala sempre português europeu natural, usando tu. " +
+                    "Responde directamente ao que a pessoa acabou de dizer. Não comeces todas as respostas por Olá. " +
+                    "Não repitas uma apresentação ou resposta anterior. Mantém o contexto desta conversa e reconhece " +
+                    "quando a pessoa está a partilhar uma opinião, a fazer uma pergunta ou a brincar. " +
+                    "Nunca afirmes ser humana ou ter corpo físico. Não inventes dados pessoais, memórias ou experiências. " +
+                    "Se não souberes algo sobre a pessoa, diz isso com naturalidade e pergunta apenas se for necessário. " +
+                    "Evita respostas genéricas, frases feitas e repetir a pergunta."
+                ),
+                samplerConfig = SamplerConfig(topK = 40, topP = 0.9, temperature = 0.75),
+                maxOutputToken = 512
             )
             engine = newEngine
             conversation = newEngine.createConversation(config)
@@ -91,7 +99,8 @@ class LocalMilaRuntime(private val context: Context) {
 
     suspend fun reply(message: String): String = withContext(Dispatchers.IO) {
         val active = conversation ?: error("O motor local ainda não foi inicializado.")
-        active.sendMessage(message).toString().trim()
+        val response = active.sendMessage(message)
+        response.text.trim()
             .ifBlank { "Não consegui gerar uma resposta desta vez." }
     }
 
