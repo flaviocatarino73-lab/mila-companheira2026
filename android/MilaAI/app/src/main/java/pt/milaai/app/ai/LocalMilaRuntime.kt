@@ -89,7 +89,7 @@ class LocalMilaRuntime(private val context: Context) {
                     "LIMITES: nunca afirmes ser humana nem ter corpo físico. Não digas que geraste ou enviaste fotografias: a geração de imagens depende de uma ferramenta própria que pode não estar disponível nesta versão."
                 ),
                 samplerConfig = SamplerConfig(topK = 50, topP = 0.92, temperature = 0.85),
-                maxOutputToken = 512
+                maxOutputToken = 192
             )
             engine = newEngine
             conversation = newEngine.createConversation(config)
@@ -103,8 +103,38 @@ class LocalMilaRuntime(private val context: Context) {
         val active = conversation ?: error("O motor local ainda não foi inicializado.")
         val prompt = if (contextPrompt.isBlank()) message else "$contextPrompt\n\nMensagem actual do utilizador: $message"
         val response = active.sendMessage(prompt)
-        response.toString().trim()
-            .ifBlank { "Não consegui gerar uma resposta desta vez." }
+        cleanGeneratedReply(response.toString())
+            .ifBlank { "Desta vez não consegui organizar bem a resposta. Experimenta perguntar de outra maneira." }
+    }
+
+    // Small local models can fall into repetition loops. Stop at the first
+    // repeated word sequence instead of showing a long, broken answer.
+    private fun cleanGeneratedReply(raw: String): String {
+        var text = raw.trim()
+        val words = Regex("\\S+").findAll(text).map { it.value }.toList()
+        if (words.size >= 12) {
+            val normalized = words.map { it.lowercase().replace(Regex("^[,!.?:;\\\"']+|[,!.?:;\\\"']+$"), "") }
+            var cutAt = words.size
+            for (size in 5..minOf(18, words.size / 2)) {
+                for (start in 0..(words.size - size * 2)) {
+                    var same = true
+                    for (i in 0 until size) {
+                        if (normalized[start + i] != normalized[start + size + i]) {
+                            same = false
+                            break
+                        }
+                    }
+                    if (same) {
+                        cutAt = minOf(cutAt, start + size)
+                        break
+                    }
+                }
+                if (cutAt < words.size) break
+            }
+            if (cutAt < words.size) text = words.take(cutAt).joinToString(" ")
+        }
+        if (text.length > 1800) text = text.take(1800).substringBeforeLast(' ') + "…"
+        return text.trim()
     }
 
     fun close() {
