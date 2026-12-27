@@ -7,9 +7,13 @@ import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import org.json.JSONArray
@@ -22,33 +26,34 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun MilaHome(context: Context) {
     val prefs = remember { context.getSharedPreferences("mila_local", Context.MODE_PRIVATE) }
+    val memory = remember { LocalMemory(context) }
     val runtime = remember { LocalMilaRuntime(context) }
     val scope = rememberCoroutineScope()
+    val keyboard = LocalSoftwareKeyboardController.current
     val messages = remember {
         mutableStateListOf<String>().apply {
-            val saved = prefs.getString("messages", null)
-            if (saved != null) {
-                try {
-                    val json = JSONArray(saved)
-                    for (i in 0 until json.length()) add(json.getString(i))
-                } catch (_: Exception) { clear() }
-            }
-            if (isEmpty()) add("Mila: Olá! Sou a Mila. O motor local pode ser preparado nesta aplicação.")
+            try {
+                val json = JSONArray(prefs.getString("messages", "[]"))
+                for (i in 0 until json.length()) add(json.getString(i))
+            } catch (_: Exception) {}
+            if (isEmpty()) add("Mila: Olá! Escolhe como te apetece conversar e começamos.")
         }
     }
     var draft by remember { mutableStateOf("") }
+    var modeId by remember { mutableStateOf(prefs.getString("mode", "companhia") ?: "companhia") }
     var section by remember { mutableStateOf("Conversa") }
     var modelReady by remember { mutableStateOf(runtime.hasModel()) }
     var busy by remember { mutableStateOf(false) }
     var progress by remember { mutableIntStateOf(0) }
-    var status by remember {
-        mutableStateOf(if (runtime.hasModel()) "Modelo encontrado. A preparar a Mila…" else "Modelo de IA ainda não descarregado.")
-    }
+    var status by remember { mutableStateOf(if (runtime.hasModel()) "Modelo encontrado. A preparar…" else "Modelo local por descarregar.") }
+    var memoryRevision by remember { mutableIntStateOf(0) }
+    val mode = milaModes.firstOrNull { it.id == modeId } ?: milaModes.first()
 
-    fun save() {
+    fun saveMessages() {
         val json = JSONArray()
         messages.forEach { json.put(it) }
         prefs.edit().putString("messages", json.toString()).apply()
@@ -58,117 +63,118 @@ private fun MilaHome(context: Context) {
         if (modelReady && !busy) {
             busy = true
             status = "A carregar o modelo no telemóvel…"
+            try { runtime.initialize(); status = "Mila pronta. Conversa local activa." }
+            catch (e: Exception) { status = "Falha ao iniciar: ${e.message ?: "erro desconhecido"}" }
+            finally { busy = false }
+        }
+    }
+
+    fun send() {
+        val text = draft.trim()
+        if (text.isEmpty() || busy || !modelReady) return
+        messages.add("Tu: $text")
+        draft = ""
+        keyboard?.hide()
+        memory.observe(text)
+        memoryRevision++
+        saveMessages()
+        scope.launch {
+            busy = true
+            status = "A Mila está a pensar…"
             try {
-                runtime.initialize()
-                status = "Mila pronta. Conversa local activa."
+                val facts = memory.all().joinToString("\n") { "- $it" }
+                val contextPrompt = "${mode.instruction}\nMemórias confirmadas pelo utilizador (usa apenas se relevantes):\n$facts"
+                val answer = runtime.reply(text, contextPrompt)
+                messages.add("Mila: $answer")
             } catch (e: Exception) {
-                status = "Não foi possível iniciar o modelo: ${e.message ?: "erro desconhecido"}"
+                messages.add("Sistema: Não foi possível obter resposta: ${e.message ?: "erro desconhecido"}")
             } finally {
+                saveMessages()
                 busy = false
+                status = "Mila pronta · ${mode.title}"
             }
         }
     }
 
     MaterialTheme {
-        Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-            Column(Modifier.fillMaxSize().padding(16.dp)) {
-                Text("Mila AI", style = MaterialTheme.typography.headlineMedium)
-                Text("IA local · sem serviços pagos")
-                Spacer(Modifier.height(12.dp))
+        Scaffold(topBar = {
+            TopAppBar(title = { Column {
+                Text("Mila AI")
+                Text("Companhia, conversa e inteligência", style = MaterialTheme.typography.labelSmall)
+            } })
+        }) { padding ->
+            Column(Modifier.fillMaxSize().padding(padding).padding(horizontal = 14.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf("Conversa", "Perfil").forEach { item ->
-                        FilterChip(selected = section == item, onClick = { section = item }, label = { Text(item) })
+                    listOf("Conversa", "Memória").forEach {
+                        FilterChip(selected = section == it, onClick = { section = it }, label = { Text(it) })
                     }
                 }
-                Spacer(Modifier.height(12.dp))
                 if (section == "Conversa") {
-                    Card(Modifier.fillMaxWidth()) {
-                        Column(Modifier.padding(12.dp)) {
-                            Text(status, style = MaterialTheme.typography.titleSmall)
-                            if (!modelReady) {
-                                Spacer(Modifier.height(8.dp))
-                                Text("O modelo Qwen2 0.5B ocupa cerca de 647 MB. Descarrega-o uma vez. Depois, a conversa funciona sem ligação à Internet.")
-                                Spacer(Modifier.height(8.dp))
-                                Button(
-                                    enabled = !busy,
-                                    onClick = {
-                                        scope.launch {
-                                            busy = true
-                                            progress = 0
-                                            status = "A descarregar o modelo…"
-                                            try {
-                                                runtime.downloadModel { value -> progress = value }
-                                                modelReady = true
-                                                status = "Modelo descarregado. A preparar a Mila…"
-                                            } catch (e: Exception) {
-                                                status = "Falha no download: ${e.message ?: "verifica a ligação e tenta novamente"}"
-                                            } finally {
-                                                busy = false
-                                            }
-                                        }
+                    Text("Como queres a Mila?", style = MaterialTheme.typography.titleSmall)
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        milaModes.take(3).forEach { m ->
+                            FilterChip(selected = modeId == m.id, onClick = {
+                                modeId = m.id; prefs.edit().putString("mode", m.id).apply()
+                            }, label = { Text(m.title) })
+                        }
+                    }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        milaModes.drop(3).forEach { m ->
+                            FilterChip(selected = modeId == m.id, onClick = {
+                                modeId = m.id; prefs.edit().putString("mode", m.id).apply()
+                            }, label = { Text(m.title) })
+                        }
+                    }
+                    Text(mode.description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.secondary)
+                    Text(status, style = MaterialTheme.typography.labelMedium)
+                    if (!modelReady) {
+                        Card(Modifier.fillMaxWidth()) {
+                            Column(Modifier.padding(12.dp)) {
+                                Text("O modelo local ocupa cerca de 647 MB. É descarregado uma vez.")
+                                Button(enabled = !busy, onClick = {
+                                    scope.launch {
+                                        busy = true; progress = 0; status = "A descarregar o modelo…"
+                                        try { runtime.downloadModel { progress = it }; modelReady = true }
+                                        catch (e: Exception) { status = "Falha no download: ${e.message ?: "verifica a ligação"}" }
+                                        finally { busy = false }
                                     }
-                                ) { Text(if (busy) "A preparar…" else "Descarregar modelo (647 MB)") }
-                                if (busy && progress > 0) {
-                                    LinearProgressIndicator(progress = { progress / 100f }, modifier = Modifier.fillMaxWidth())
-                                    Text("$progress%")
-                                }
-                            } else if (busy) {
-                                LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                                }) { Text("Descarregar modelo") }
+                                if (busy) LinearProgressIndicator(progress = { progress / 100f }, modifier = Modifier.fillMaxWidth())
+                                if (progress > 0) Text("$progress%")
                             }
                         }
                     }
-                    Spacer(Modifier.height(8.dp))
-                    LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                         items(messages) { line ->
-                            Card(Modifier.fillMaxWidth()) { Text(line, Modifier.padding(12.dp)) }
+                            val mine = line.startsWith("Tu:")
+                            Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(
+                                containerColor = if (mine) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceVariant
+                            )) { Text(line.substringAfter(": "), Modifier.padding(12.dp)) }
                         }
                     }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedTextField(
+                            value = draft, onValueChange = { draft = it },
+                            modifier = Modifier.weight(1f),
+                            label = { Text("Escreve à Mila") },
+                            enabled = modelReady && !busy,
+                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
+                            keyboardActions = KeyboardActions(onSend = { send() }),
+                            maxLines = 4
+                        )
+                        Button(onClick = { send() }, enabled = modelReady && !busy && draft.isNotBlank()) { Text("Enviar") }
+                    }
                     Spacer(Modifier.height(8.dp))
-                    OutlinedTextField(
-                        value = draft,
-                        onValueChange = { draft = it },
-                        modifier = Modifier.fillMaxWidth(),
-                        label = { Text("Escreve à Mila") },
-                        enabled = modelReady && !busy
-                    )
-                    Spacer(Modifier.height(8.dp))
-                    Button(
-                        onClick = {
-                            val text = draft.trim()
-                            if (text.isNotEmpty()) {
-                                messages.add("Tu: $text")
-                                draft = ""
-                                save()
-                                scope.launch {
-                                    busy = true
-                                    status = "A Mila está a pensar…"
-                                    try {
-                                        val answer = runtime.reply(text)
-                                        messages.add("Mila: $answer")
-                                    } catch (e: Exception) {
-                                        messages.add("Sistema: Não foi possível obter resposta: ${e.message ?: "erro desconhecido"}")
-                                    } finally {
-                                        save()
-                                        busy = false
-                                        status = "Mila pronta. Conversa local activa."
-                                    }
-                                }
-                            }
-                        },
-                        modifier = Modifier.fillMaxWidth(),
-                        enabled = modelReady && !busy && draft.isNotBlank()
-                    ) { Text(if (busy) "Aguarda…" else "Enviar") }
                 } else {
-                    Text("Mila é uma personagem fictícia adulta. O histórico é guardado localmente neste dispositivo.")
-                    Spacer(Modifier.height(8.dp))
-                    Text("Motor: LiteRT-LM · Qwen2 0.5B Instruct · execução local no dispositivo.")
-                    Text("Modelo: ${if (modelReady) "descarregado" else "por descarregar"}.")
-                    Spacer(Modifier.height(8.dp))
-                    OutlinedButton(onClick = {
-                        messages.clear()
-                        messages.add("Mila: Conversa limpa. Podemos começar de novo.")
-                        save()
-                    }) { Text("Limpar conversa") }
+                    val facts = memory.all()
+                    Text("Memória local", style = MaterialTheme.typography.titleLarge)
+                    Text("A Mila guarda localmente preferências expressas de forma clara. Revê e apaga quando quiseres.")
+                    if (facts.isEmpty()) Text("Ainda não existem preferências guardadas.")
+                    else LazyColumn(Modifier.weight(1f)) {
+                        items(facts) { fact -> ListItem(headlineContent = { Text(fact) }) }
+                    }
+                    OutlinedButton(onClick = { memory.clear(); memoryRevision++ }) { Text("Apagar memórias") }
+                    Text("Primeira versão: identifica frases explícitas como «gosto de» e «prefiro». Não é ainda aprendizagem automática completa.")
                 }
             }
         }
