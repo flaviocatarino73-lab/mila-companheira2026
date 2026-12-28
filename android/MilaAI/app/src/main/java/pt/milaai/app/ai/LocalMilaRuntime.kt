@@ -103,14 +103,31 @@ class LocalMilaRuntime(private val context: Context) {
         val active = conversation ?: error("O motor local ainda não foi inicializado.")
         val prompt = if (contextPrompt.isBlank()) message else "$contextPrompt\n\nMensagem actual do utilizador: $message"
         val response = active.sendMessage(prompt)
-        cleanGeneratedReply(response.toString())
+        cleanGeneratedReply(response.toString(), message)
             .ifBlank { "Desta vez não consegui organizar bem a resposta. Experimenta perguntar de outra maneira." }
     }
 
     // Small local models can fall into repetition loops. Stop at the first
     // repeated word sequence instead of showing a long, broken answer.
-    private fun cleanGeneratedReply(raw: String): String {
+    private fun cleanGeneratedReply(raw: String, userMessage: String): String {
         var text = raw.trim()
+        // Deterministic European Portuguese cleanup for common Brazilian forms.
+        val localeRules = listOf(
+            Regex("""(?i)\bvocê gostaria de\b""") to "gostavas de",
+            Regex("""(?i)\bvocê gostaria\b""") to "gostavas",
+            Regex("""(?i)\bvocê quer\b""") to "tu queres",
+            Regex("""(?i)\bvocê está\b""") to "tu estás",
+            Regex("""(?i)\bvocê é\b""") to "tu és",
+            Regex("""(?i)\bvocê pode\b""") to "tu podes",
+            Regex("""(?i)\bvocê vai\b""") to "tu vais",
+            Regex("""(?i)\bcom você\b""") to "contigo",
+            Regex("""(?i)\bpara você\b""") to "para ti",
+            Regex("""(?i)\bvocê\b""") to "tu",
+            Regex("""(?i)\bpra\b""") to "para",
+            Regex("""(?i)\btá\b""") to "está"
+        )
+        for ((pattern, replacement) in localeRules) text = pattern.replace(text, replacement)
+        text = text.replace(Regex("""(?i)^\s*ah+[,!…]\s*"""), "").trim()
         val words = Regex("\\S+").findAll(text).map { it.value }.toList()
         if (words.size >= 12) {
             val normalized = words.map { it.lowercase().replace(Regex("^[,!.?:;\\\"']+|[,!.?:;\\\"']+$"), "") }
