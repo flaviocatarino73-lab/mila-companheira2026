@@ -56,7 +56,7 @@ class GroqMilaRuntime(private val context: Context) {
             val raw=stream.bufferedReader().use { it.readText() }
             if(code==429) error("Limite gratuito da Groq atingido. Aguarda a reposição ou usa o modo local.")
             if(code !in 200..299) error("Erro Groq HTTP $code: ${raw.take(240)}")
-            return JSONObject(raw).getJSONArray("choices").getJSONObject(0).getJSONObject("message").getString("content").trim()
+            JSONObject(raw).getJSONArray("choices").getJSONObject(0).getJSONObject("message").getString("content").trim()
         } finally { conn.disconnect() }
     }
 }
