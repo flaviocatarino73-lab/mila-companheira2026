@@ -9,6 +9,8 @@ import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
 import java.security.KeyStore
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
@@ -38,7 +40,7 @@ class GroqMilaRuntime(private val context: Context) {
         String(c.doFinal(Base64.decode(prefs.getString("data", ""), Base64.NO_WRAP)))
     } catch (_: Exception) { null }
     fun hasKey() = !key().isNullOrBlank()
-    suspend fun reply(system: String, history: List<Pair<String,String>>, user: String): String {
+    suspend fun reply(system: String, history: List<Pair<String,String>>, user: String): String = withContext(Dispatchers.IO) {
         val token = key() ?: error("Configura primeiro a chave gratuita da Groq.")
         val msgs = JSONArray().put(JSONObject().put("role","system").put("content",system))
         history.takeLast(10).forEach { msgs.put(JSONObject().put("role",it.first).put("content",it.second)) }
