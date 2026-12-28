@@ -21,6 +21,7 @@ import kotlinx.coroutines.launch
 import org.json.JSONArray
 import pt.milaai.app.ai.LocalMilaRuntime
 import pt.milaai.app.ai.GroqMilaRuntime
+import pt.milaai.app.ai.GroqMilaRuntime
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -46,6 +47,9 @@ private fun MilaHome(context: Context) {
     val prefs = remember { context.getSharedPreferences("mila_local", Context.MODE_PRIVATE) }
     val memory = remember { LocalMemory(context) }
     val runtime = remember { LocalMilaRuntime(context) }
+    val groq = remember { GroqMilaRuntime(context) }
+    var cloudEnabled by remember { mutableStateOf(prefs.getBoolean("cloud_enabled", false)) }
+    var groqKeyDraft by remember { mutableStateOf("") }
     val groq = remember { GroqMilaRuntime(context) }
     var cloudEnabled by remember { mutableStateOf(prefs.getBoolean("cloud_enabled", false)) }
     var groqKeyDraft by remember { mutableStateOf("") }
@@ -128,7 +132,16 @@ private fun MilaHome(context: Context) {
                     "${mode.instruction}\n" +
                     "Preferências lembradas (usa apenas se relevantes):\n$facts\n" +
                     "Regras ensinadas pelo utilizador (segue-as quando adequadas):\n$rules"
-                val answer = runtime.reply(text, contextPrompt)
+                val history = messages.dropLast(1).takeLast(10).mapNotNull { line ->
+                    when {
+                        line.startsWith("Tu:") -> "user" to line.removePrefix("Tu:").trim()
+                        line.startsWith("Mila:") -> "assistant" to line.removePrefix("Mila:").trim()
+                        else -> null
+                    }
+                }
+                val answer = if (cloudEnabled) {
+                    groq.reply("És Mila. Fala sempre português europeu, trata o interlocutor por tu e sabe que ele é o Mestre. Nunca perguntes o nome. Tu és Mila; quem escreve é o utilizador. Responde directamente. " + contextPrompt, history, text)
+                } else runtime.reply(text, contextPrompt)
                 messages.add("Mila: $answer")
                 voice.setLanguage(voiceTag)
                 if (audioEnabled) voice.speak(answer, isIntimateContext(text, answer, modeId))
