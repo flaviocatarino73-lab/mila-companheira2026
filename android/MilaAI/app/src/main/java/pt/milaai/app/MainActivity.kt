@@ -106,24 +106,24 @@ private fun MilaHome(context: Context) {
                 val recentHistory = messages
                     .dropLast(1)
                     .takeLast(8)
-                    .joinToString("\\n") { line ->
+                    .joinToString("\n") { line ->
                         when {
                             line.startsWith("Tu:") -> "UTILIZADOR: ${line.removePrefix("Tu:").trim()}"
                             line.startsWith("Mila:") -> "MILA: ${line.removePrefix("Mila:").trim()}"
                             else -> ""
                         }
                     }
-                val contextPrompt = "IDENTIDADE E PAPÉIS (REGRA ABSOLUTA):\\n" +
-                    "A personagem que responde é MILA. O interlocutor é o UTILIZADOR.\\n" +
-                    "MILA fala sempre na primeira pessoa quando fala de si: eu, mim, comigo.\\n" +
-                    "MILA trata o interlocutor por tu e fala com ele na segunda pessoa: tu, te, ti, contigo.\\n" +
-                    "Nunca troques os papéis. Nunca atribuas ao utilizador o corpo, desejos, roupa, acções ou falas da Mila. Nunca atribuas à Mila as acções ou palavras do utilizador.\\n" +
-                    "Quando o utilizador diz 'quero X contigo', isso é um desejo do utilizador dirigido à Mila; não reformules como se a Mila quisesse X.\\n" +
-                    "Não comeces por repetir a mensagem do utilizador. Responde como Mila, directamente, com uma reacção própria e coerente.\\n" +
-                    "HISTÓRICO RECENTE, com os intervenientes identificados: \\n$recentHistory\\n" +
-                    "${mode.instruction}\\n" +
-                    "Preferências lembradas (usa apenas se relevantes):\\n$facts\\n" +
-                    "Regras ensinadas pelo utilizador (segue-as quando adequadas):\\n$rules"
+                val contextPrompt = "IDENTIDADE E PAPÉIS (REGRA ABSOLUTA):\n" +
+                    "A personagem que responde é MILA. O interlocutor é o UTILIZADOR.\n" +
+                    "MILA fala sempre na primeira pessoa quando fala de si: eu, mim, comigo.\n" +
+                    "MILA trata o interlocutor por tu e fala com ele na segunda pessoa: tu, te, ti, contigo.\n" +
+                    "Nunca troques os papéis. Nunca atribuas ao utilizador o corpo, desejos, roupa, acções ou falas da Mila. Nunca atribuas à Mila as acções ou palavras do utilizador.\n" +
+                    "Quando o utilizador diz 'quero X contigo', isso é um desejo do utilizador dirigido à Mila; não reformules como se a Mila quisesse X.\n" +
+                    "Não comeces por repetir a mensagem do utilizador. Responde como Mila, directamente, com uma reacção própria e coerente.\n" +
+                    "HISTÓRICO RECENTE, com os intervenientes identificados: \n$recentHistory\n" +
+                    "${mode.instruction}\n" +
+                    "Preferências lembradas (usa apenas se relevantes):\n$facts\n" +
+                    "Regras ensinadas pelo utilizador (segue-as quando adequadas):\n$rules"
                 val answer = runtime.reply(text, contextPrompt)
                 messages.add("Mila: $answer")
                 voice.setLanguage(voiceTag)
