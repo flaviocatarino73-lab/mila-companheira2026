@@ -21,7 +21,6 @@ import kotlinx.coroutines.launch
 import org.json.JSONArray
 import pt.milaai.app.ai.LocalMilaRuntime
 import pt.milaai.app.ai.GroqMilaRuntime
-import pt.milaai.app.ai.GroqMilaRuntime
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -47,9 +46,6 @@ private fun MilaHome(context: Context) {
     val prefs = remember { context.getSharedPreferences("mila_local", Context.MODE_PRIVATE) }
     val memory = remember { LocalMemory(context) }
     val runtime = remember { LocalMilaRuntime(context) }
-    val groq = remember { GroqMilaRuntime(context) }
-    var cloudEnabled by remember { mutableStateOf(prefs.getBoolean("cloud_enabled", false)) }
-    var groqKeyDraft by remember { mutableStateOf("") }
     val groq = remember { GroqMilaRuntime(context) }
     var cloudEnabled by remember { mutableStateOf(prefs.getBoolean("cloud_enabled", false)) }
     var groqKeyDraft by remember { mutableStateOf("") }
