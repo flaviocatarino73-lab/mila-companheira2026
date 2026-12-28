@@ -19,15 +19,15 @@ import java.net.URL
 
 class LocalMilaRuntime(private val context: Context) {
     companion object {
-        const val MODEL_NAME = "Qwen2_0.5B_Instruct.litertlm"
-        const val MODEL_URL = "https://huggingface.co/litert-community/Qwen2-0.5B-Instruct/resolve/main/Qwen2_0.5B_Instruct.litertlm"
+        const val MODEL_NAME = "Qwen2.5-1.5B-Instruct_multi-prefill-seq_q8_ekv4096.litertlm"
+        const val MODEL_URL = "https://huggingface.co/litert-community/Qwen2.5-1.5B-Instruct/resolve/main/Qwen2.5-1.5B-Instruct_multi-prefill-seq_q8_ekv4096.litertlm"
     }
 
     private val modelFile = File(File(context.filesDir, "models"), MODEL_NAME)
     private var engine: Engine? = null
     private var conversation: Conversation? = null
 
-    fun hasModel(): Boolean = modelFile.exists() && modelFile.length() > 100_000_000L
+    fun hasModel(): Boolean = modelFile.exists() && modelFile.length() > 1_000_000_000L
 
     suspend fun downloadModel(onProgress: (Int) -> Unit) = withContext(Dispatchers.IO) {
         modelFile.parentFile?.mkdirs()
