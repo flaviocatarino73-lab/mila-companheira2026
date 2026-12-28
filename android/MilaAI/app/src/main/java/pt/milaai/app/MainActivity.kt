@@ -152,7 +152,7 @@ private fun MilaHome(context: Context) {
                     if (!modelReady) {
                         Card(Modifier.fillMaxWidth()) {
                             Column(Modifier.padding(12.dp)) {
-                                Text("O modelo local ocupa cerca de 647 MB. É descarregado uma vez.")
+                                Text("O modelo avançado ocupa cerca de 1,6 GB. Requer pelo menos 6 GB de memória no dispositivo e é descarregado uma vez.")
                                 Button(enabled = !busy, onClick = {
                                     scope.launch {
                                         busy = true; progress = 0; status = "A descarregar o modelo…"
