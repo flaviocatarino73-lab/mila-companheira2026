@@ -20,6 +20,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import kotlinx.coroutines.launch
 import org.json.JSONArray
 import pt.milaai.app.ai.LocalMilaRuntime
+import pt.milaai.app.ai.GroqMilaRuntime
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -45,6 +46,9 @@ private fun MilaHome(context: Context) {
     val prefs = remember { context.getSharedPreferences("mila_local", Context.MODE_PRIVATE) }
     val memory = remember { LocalMemory(context) }
     val runtime = remember { LocalMilaRuntime(context) }
+    val groq = remember { GroqMilaRuntime(context) }
+    var cloudEnabled by remember { mutableStateOf(prefs.getBoolean("cloud_enabled", false)) }
+    var groqKeyDraft by remember { mutableStateOf("") }
     val scope = rememberCoroutineScope()
     val keyboard = LocalSoftwareKeyboardController.current
     val messages = remember {
@@ -147,7 +151,7 @@ private fun MilaHome(context: Context) {
         }) { padding ->
             Column(Modifier.fillMaxSize().padding(padding).padding(horizontal = 14.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf("Conversa", "Memória", "Voz").forEach {
+                    listOf("Conversa", "Memória", "Voz", "Motor IA").forEach {
                         FilterChip(selected = section == it, onClick = { section = it }, label = { Text(it) })
                     }
                 }
@@ -234,6 +238,22 @@ private fun MilaHome(context: Context) {
                         }
                     }
                     Spacer(Modifier.height(8.dp))
+                } else if (section == "Motor IA") {
+                    Text("Motor de inteligência", style = MaterialTheme.typography.titleLarge)
+                    Text("Local: Qwen no telemóvel. Online: GPT-OSS 120B através do plano gratuito da Groq.")
+                    Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                        Switch(checked = cloudEnabled, onCheckedChange = { cloudEnabled = it; prefs.edit().putBoolean("cloud_enabled", it).apply() })
+                        Spacer(Modifier.width(8.dp))
+                        Text(if (cloudEnabled) "Motor online seleccionado" else "Motor local seleccionado")
+                    }
+                    Text("O plano gratuito tem limites. Não escolhas planos pagos nem associes pagamento.")
+                    OutlinedTextField(value = groqKeyDraft, onValueChange = { groqKeyDraft = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Chave API Groq") }, singleLine = true)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Button(onClick = { groq.saveKey(groqKeyDraft); groqKeyDraft = ""; status = "Chave guardada de forma cifrada." }, enabled = groqKeyDraft.isNotBlank()) { Text("Guardar chave") }
+                        OutlinedButton(onClick = { groq.saveKey(""); cloudEnabled = false; prefs.edit().putBoolean("cloud_enabled", false).apply(); status = "Chave apagada. Motor local seleccionado." }) { Text("Apagar chave") }
+                    }
+                    Text(if (groq.hasKey()) "Chave configurada neste dispositivo." else "Ainda não existe chave configurada.")
+                    TextButton(onClick = { context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://console.groq.com/keys"))) }) { Text("Criar chave gratuita na Groq") }
                 } else {
                     val facts = memory.all()
                     val rules = memory.rules()
