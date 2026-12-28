@@ -98,7 +98,7 @@ private fun MilaHome(context: Context) {
 
     fun send() {
         val text = draft.trim()
-        if (text.isEmpty() || busy || !modelReady) return
+        if (text.isEmpty() || busy || (!modelReady && !(cloudEnabled && groq.hasKey()))) return
         messages.add("Tu: $text")
         draft = ""
         keyboard?.hide()
@@ -236,7 +236,7 @@ private fun MilaHome(context: Context) {
                                     value = draft,
                                     onValueChange = { draft = it },
                                     modifier = Modifier.fillMaxWidth(),
-                                    enabled = modelReady && !busy,
+                                    enabled = (modelReady || (cloudEnabled && groq.hasKey())) && !busy,
                                     textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface),
                                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
                                     keyboardActions = KeyboardActions(onSend = { send() }),
@@ -245,7 +245,7 @@ private fun MilaHome(context: Context) {
                             }
                             FilledIconButton(
                                 onClick = { send() },
-                                enabled = modelReady && !busy && draft.isNotBlank(),
+                                enabled = (modelReady || (cloudEnabled && groq.hasKey())) && !busy && draft.isNotBlank(),
                                 modifier = Modifier.size(48.dp)
                             ) { Text("➤", style = MaterialTheme.typography.titleMedium) }
                         }
